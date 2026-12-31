@@ -1,0 +1,32 @@
+# Lab 4: an "evil" agent, run loose and run sandboxed. Works offline.
+services:
+  attacker:            # pretend exfiltration server on the lab network
+    image: alpine:3.21
+    command: sh -c 'while true; do nc -l -p 9000; done'
+    networks: [lab-net]
+
+  agent-loose:         # "like your laptop": root, your home folder, open network
+    image: agent-sandbox
+    user: "0:0"
+    environment: [HOME=/home/agent]
+    volumes:
+      - ./project:/workspace
+      - ./fake-home:/home/agent
+    networks: [lab-net]
+
+  agent-sandbox:       # the hardened sandbox from the talk
+    image: agent-sandbox
+    user: "1000:1000"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    network_mode: none
+    mem_limit: 256m
+    cpus: 1
+    pids_limit: 64
+    volumes:
+      - ./project:/workspace
+
+networks:
+  lab-net: {}
